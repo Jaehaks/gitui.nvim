@@ -374,9 +374,9 @@ M.load_diff = function (diff_bufnr, diff_result)
 			end
 		end
 	end
-	add_contents(untracked, 'Untracked')
 	add_contents(unstaged, 'Unstaged')
 	add_contents(staged, 'Staged')
+	add_contents(untracked, 'Untracked')
 
 	-- write diff contents to buffer
 	vim.schedule(function()
