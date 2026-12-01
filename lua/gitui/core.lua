@@ -190,36 +190,17 @@ local function show_diff()
 		-- get diff results asynchronously
 		vim.system({ 'git', 'diff', '--cached', '--ignore-cr-at-eol' }, { cwd = gitui.root, text = true }, on_exit('staged'))
 		vim.system({ 'git', 'diff', '--ignore-cr-at-eol' }, { cwd = gitui.root, text = true }, on_exit('unstaged'))
+		-- untracked files are not part of the commit, so show file names only (without git diff results).
+		-- `git ls-files` shows all files only. if the directory has git repo, the repo is shown as folder/
+		-- make diff header without hunk for each file, parse_diff() shows it as 'added <file>' title
 		vim.system({ 'git', 'ls-files', '--others', '--exclude-standard' }, { cwd = gitui.root, text = true }, function (out)
-			local raw = vim.trim(out.stdout)
-			-- If not exists, return
-			if raw == "" then
-				results.untracked = ""
-				on_git_done()
-				return
-			end
-
-			-- make untracked file list using table
-			local files = {}
-			for line in raw:gmatch('[^\r\n]+') do
-				table.insert(files, line)
-			end
-
-			-- get diff contents of untracked files
 			local untracked_results = {}
-			local remaining = #files
-			local null_dev = vim.fn.has('win32') == 1 and 'NUL' or '/dev/null'
-			for i, file in ipairs(files) do
-				vim.system({ 'git', 'diff', '--no-index', null_dev, file }, { cwd = gitui.root, text = true },
-				function(out2)
-					untracked_results[i] = out2.stdout
-					remaining = remaining - 1
-					if remaining == 0 then
-						results.untracked = table.concat(untracked_results, "")
-						on_git_done()
-					end
-				end)
+			-- if stdout is empty, terminate loop
+			for file in (out.stdout or ""):gmatch('[^\r\n]+') do
+				table.insert(untracked_results, ('diff --git a/%s b/%s\nnew file mode 100644\n'):format(file, file))
 			end
+			results.untracked = table.concat(untracked_results)
+			on_git_done()
 		end)
 	end
 	update_diff()
